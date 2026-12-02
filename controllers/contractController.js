@@ -35,11 +35,11 @@ export async function createContract(req, res) {
     },
     effectiveDate: /^\d{4}-\d{2}-\d{2}$/.test(effectiveDate || '') ? effectiveDate : today(),
   };
-  // Order matters: the service agreement is signed before the Schedule A that depends on it.
-  const documents = [
-    await draftDocument(base, serviceAgreement?.templateId, serviceAgreement?.values, 'serviceagreement'),
-    await draftDocument(base, schedule?.templateId, schedule?.values, 'schedulea'),
-  ];
+  // Either document can go out alone. With both, the service agreement is signed before the Schedule A that depends on it.
+  if (!serviceAgreement && !schedule) throw new BadRequest('Choose a service agreement, a Schedule A, or both.');
+  const documents = [];
+  if (serviceAgreement) documents.push(await draftDocument(base, serviceAgreement.templateId, serviceAgreement.values, 'serviceagreement'));
+  if (schedule) documents.push(await draftDocument(base, schedule.templateId, schedule.values, 'schedulea'));
   const contract = new Contract({ ...base, documents, number: await nextContractNumber(), token: crypto.randomBytes(24).toString('base64url') });
   log(contract, 'Big Star', 'created', `Prepared ${documents.map(docName).join(' and ')}`, req);
   await contract.save();

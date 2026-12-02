@@ -7,7 +7,7 @@ import { announce } from './bus.js';
 
 export const isService = (d) => d.branch === 'serviceagreement';
 
-/** The service agreement is always first: nothing else opens until it is signed. */
+/** When a contract has a service agreement, it is first: nothing else opens until it is signed. */
 export const contractorLocked = (contract, doc) =>
   !isService(doc) && contract.documents.some((d) => isService(d) && !d.contractor?.signedAt);
 export const countersignLocked = (contract, doc) =>
