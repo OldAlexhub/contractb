@@ -13,7 +13,7 @@ async function load(req) {
 /** Only what the contractor needs to read and sign. */
 function view(c) {
   return {
-    number: c.number, status: c.status, effectiveDate: c.effectiveDate, contractor: c.contractor, adopted: c.adopted, consentAt: c.consentAt,
+    number: c.number, status: c.status, effectiveDate: c.effectiveDate, contractor: c.contractor, adopted: c.adopted, consentAt: c.consentAt, presentedAt: c.presentedAt,
     documents: c.documents.map((d) => {
       const { template, data, executedSha256, contractor, countersigner, ...rest } = d.toObject();
       const party = (p) => p && { name: p.name, title: p.title, signature: p.signature, initials: p.initials, signedAt: p.signedAt };
@@ -47,6 +47,25 @@ export async function confirmDetails(req, res) {
   if (!c.consentAt) { c.consentAt = new Date(); log(c, c.contractor.signerName, 'consented', 'Agreed to sign electronically', req); }
   await c.save();
   changed(c, 'details');
+  res.json(view(c));
+}
+
+const PRESENTATION = {
+  played: 'Watched the contract presentation to the end',
+  skipped: 'Went on before the contract presentation ended',
+  failed: 'The contract presentation did not load',
+};
+
+/** Keeps a record of how the presentation before the service agreement went. */
+export async function presentationDone(req, res) {
+  const c = await load(req);
+  const how = Object.hasOwn(PRESENTATION, req.body.how) ? req.body.how : 'skipped';
+  if (!c.presentedAt) {
+    if (how === 'played') c.presentedAt = new Date();
+    if (!c.events.some((e) => e.type === `presentation_${how}`)) log(c, c.contractor.signerName, `presentation_${how}`, PRESENTATION[how], req);
+    await c.save();
+    changed(c, 'presentation');
+  }
   res.json(view(c));
 }
 

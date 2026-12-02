@@ -95,6 +95,7 @@ function addRecord(pdf, { font, bold, doc, contract }) {
   pair('Source SHA-256', doc.sourceSha256);
   pair('Contractor', contract.contractor.company);
   pair('Effective date', printValue({ type: 'date' }, contract.effectiveDate));
+  if (contract.presentedAt) pair('Presentation', `Played to the end, ${when(contract.presentedAt)}`);
   if (contract.consentAt) pair('E-signature consent', `${contract.contractor.signerName}, ${when(contract.consentAt)}`);
 
   for (const [role, label] of [['contractor', 'Contractor'], ['countersigner', 'Big Star Transit, LLC']]) {

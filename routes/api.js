@@ -31,6 +31,7 @@ api.get('/contracts/:id/documents/:docId/pdf', contracts.contractPdf);
 // Signing (contractor, by private link)
 api.get('/sign/:token', sign.openLink);
 api.put('/sign/:token/details', sign.confirmDetails);
+api.put('/sign/:token/presentation', sign.presentationDone);
 api.put('/sign/:token/adopt', sign.adopt);
 api.patch('/sign/:token/documents/:docId', sign.saveProgress);
 api.post('/sign/:token/documents/:docId/sign', sign.signDocument);

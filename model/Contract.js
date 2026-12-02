@@ -60,6 +60,7 @@ const ContractSchema = new Schema({
   },
   adopted: { signature: MarkSchema, initials: MarkSchema }, // the contractor's signature, adopted once and reused
   consentAt: Date,
+  presentedAt: Date, // the contract presentation played to its end
   documents: [DocumentSchema],
   events: [{ _id: false, at: { type: Date, default: Date.now }, actor: String, type: { type: String }, detail: String, ip: String }],
 }, { timestamps: true, minimize: false });
