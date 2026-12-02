@@ -10,7 +10,7 @@ const notFound = (res) => res.status(404).json({ error: 'That document is no lon
 
 export async function listTemplates(req, res) {
   const live = await Template.find({ status: { $in: ['ready', 'needs_review'] } })
-    .select('-sections -pageSizes').sort({ branch: -1, division: 1, year: -1, createdAt: -1 }).lean();
+    .select('-sections -pageSizes').sort({ branch: -1, division: 1, year: -1, variant: 1, createdAt: -1 }).lean();
   res.json(live);
 }
 

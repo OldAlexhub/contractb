@@ -81,8 +81,20 @@ export function autofill(doc, contract, party, signer = {}) {
 export const missing = (doc, party) =>
   doc.fields.filter((f) => f.fillBy === party && f.required && empty(doc.values?.[f.id]));
 
+// A start without its end (or the other way round) would print half a shift.
+const halfShifts = (doc) => {
+  const byKey = Object.fromEntries(doc.fields.map((f) => [f.key, f]));
+  const blank = (f) => empty(doc.values?.[f.id]);
+  return doc.fields.filter((f) => {
+    const m = f.key.match(/^(incentives\.\d+\.)(start|end)(_2)?$/);
+    const other = m && byKey[`${m[1]}${m[2] === 'start' ? 'end' : 'start'}${m[3] || ''}`];
+    return other && blank(f) && !blank(other);
+  });
+};
+
 export function requireComplete(doc, party) {
   const gaps = missing(doc, party);
+  if (party === 'staff') gaps.push(...halfShifts(doc).filter((f) => !gaps.includes(f)));
   if (gaps.length) {
     const names = gaps.slice(0, 3).map((f) => f.label).join(', ');
     throw new BadRequest(`Still needed: ${names}${gaps.length > 3 ? ` and ${gaps.length - 3} more` : ''}.`, gaps.map((f) => f.id));

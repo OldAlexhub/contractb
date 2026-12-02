@@ -14,6 +14,25 @@ const HOST = process.env.HOST || '127.0.0.1';
 
 const app = express();
 app.disable('x-powered-by');
+// Behind Caddy, the signer's own address arrives in a header. Without this, every
+// signing record would show the proxy's address instead.
+app.set('trust proxy', ['loopback', 'uniquelocal']);
+
+// The screens can be hosted at another address. Only these may call the server from a browser.
+// Several are separated with commas, and * stands for any subdomain.
+const clients = (process.env.CLIENT_ORIGIN || 'https://*.oldalexhub.com').split(',').map((o) => o.trim()).filter(Boolean)
+  .map((o) => new RegExp(`^${o.replace(/\/+$/, '').replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[a-z0-9.-]+')}$`, 'i'));
+app.use('/api', (req, res, next) => {
+  const origin = req.get('origin');
+  res.vary('Origin');
+  if (origin && clients.some((c) => c.test(origin))) {
+    res.set('Access-Control-Allow-Origin', origin);
+    if (req.method === 'OPTIONS') {
+      return res.set({ 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' }).sendStatus(204);
+    }
+  }
+  return next();
+});
 app.use('/api', api);
 
 // After "npm run build" in client/, this one server hosts the whole app.
